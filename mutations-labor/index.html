@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mutations-Labor</title>
+<style>
+  :root{--bg:#E2E8E6;--gr:#77BC1B;--grd:#4E8A0A;--rot:#D0281C;--or:#E2852E;--card:#fff;--ink:#1a1a1a;--mut:#666}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Roboto,Arial,sans-serif;font-size:17px;line-height:1.4;-webkit-user-select:none;user-select:none}
+  header{padding:14px 20px 6px;display:flex;flex-wrap:wrap;align-items:center;gap:12px;justify-content:space-between}
+  h1,h2{font-family:"Franklin Gothic Heavy","Arial Black",Arial,sans-serif;font-style:italic;margin:0;font-weight:900}
+  h1 span,h2 span{background:var(--gr);padding:0 6px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+  h1{font-size:30px} h2{font-size:22px;margin:4px 0 10px}
+  .pts{font-weight:700;background:#fff;border:2px solid #222;border-radius:20px;padding:4px 14px}
+  nav{display:flex;gap:8px;padding:0 20px 8px;flex-wrap:wrap}
+  nav button{border:2px solid #222;background:#fff;border-radius:8px;padding:7px 14px;font-size:15px;font-weight:600;cursor:pointer}
+  nav button.on{background:#222;color:#fff}
+  nav button:disabled{opacity:.4;cursor:default}
+  main{padding:0 20px 30px;max-width:1100px;margin:0 auto}
+  .box{background:var(--card);border-radius:12px;padding:16px 18px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+  .hint{color:var(--mut);font-size:15px}
+  .seqlabel{font-size:13px;font-weight:700;color:var(--mut);margin:10px 0 3px;text-transform:uppercase;letter-spacing:.04em}
+  .row{display:flex;flex-wrap:wrap;gap:8px}
+  .codon{display:flex;gap:2px;padding:3px;border-radius:7px;background:#f1f1f1}
+  .codon.incomplete{opacity:.45}
+  .b{font-family:Consolas,"Courier New",monospace;font-weight:700;font-size:21px;width:32px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:5px;color:#fff;cursor:pointer;touch-action:manipulation}
+  .b.A{background:#2E6FD0}.b.T{background:#D0281C}.b.U{background:#D0281C}.b.G{background:#3B9A12}.b.C{background:#E2852E}
+  .b.sel{outline:4px solid #111;outline-offset:1px;transform:translateY(-3px)}
+  .ref .b{opacity:.55;cursor:default;width:26px;height:32px;font-size:17px}
+  .aa{min-width:74px;text-align:center;padding:7px 6px;border-radius:7px;border:2px solid #bbb;background:#fafafa;font-weight:700;font-size:15px}
+  .aa.diff{border-color:var(--rot);background:#fde3e1}
+  .aa.stop{background:#222;color:#fff;border-color:#222}
+  .aa.miss{opacity:.4;border-style:dashed}
+  .tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+  .btn{border:none;border-radius:8px;padding:10px 14px;font-size:16px;font-weight:700;cursor:pointer;background:#222;color:#fff;touch-action:manipulation}
+  .btn.g{background:var(--grd)} .btn.r{background:var(--rot)} .btn.o{background:var(--or)} .btn.w{background:#fff;color:#222;border:2px solid #222}
+  .btn:disabled{opacity:.35;cursor:default}
+  .picker{display:none;gap:6px;align-items:center;margin-left:6px}
+  .picker.show{display:flex}
+  .status{margin-top:10px;font-weight:700;min-height:26px}
+  .missions{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
+  .mis{border:2px solid #ccc;border-radius:10px;padding:10px 12px;background:#fff}
+  .mis.done{border-color:var(--grd);background:#eef7e2}
+  .mis b{display:block;margin-bottom:3px}
+  .mis .ex{display:none;font-size:14px;margin-top:6px;color:#244}
+  .mis.done .ex{display:block}
+  .tick{float:right;font-size:20px}
+  .bins{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  @media (max-width:820px){.bins{grid-template-columns:repeat(2,1fr)}}
+  .bin{border:3px dashed #888;border-radius:12px;min-height:170px;padding:8px;background:#fff;cursor:pointer}
+  .bin h3{margin:0 0 6px;font-size:16px;text-align:center}
+  .bin.hot{border-color:var(--grd);background:#f3faea}
+  .bin .placed{background:#eef7e2;border:2px solid var(--grd);border-radius:8px;padding:5px 7px;margin:5px 0;font-size:14px}
+  .pool{display:flex;flex-wrap:wrap;gap:8px;min-height:60px}
+  .cardx{background:#fff;border:2px solid #222;border-radius:9px;padding:8px 12px;font-weight:600;cursor:grab;touch-action:none;font-size:15px}
+  .cardx.sel{background:#222;color:#fff}
+  .cardx.drag{position:fixed;z-index:50;pointer-events:none;box-shadow:0 8px 20px rgba(0,0,0,.3);opacity:.95}
+  .cardx.shake{animation:sh .4s}
+  @keyframes sh{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+  .fb{margin-top:10px;padding:10px 12px;border-radius:8px;font-weight:600;display:none}
+  .fb.ok{display:block;background:#eef7e2;border-left:6px solid var(--grd)}
+  .fb.no{display:block;background:#fde3e1;border-left:6px solid var(--rot)}
+  .big{font-size:56px;font-weight:900;text-align:center;margin:10px 0}
+  table.merke{border-collapse:collapse;width:100%;font-size:15px}
+  table.merke th,table.merke td{border:1px solid #999;padding:6px 8px;text-align:left;vertical-align:top}
+  table.merke th{background:var(--gr)}
+</style>
+</head>
+<body>
+<header>
+  <h1><span>Mutations-Labor</span></h1>
+  <div class="pts">Punkte: <span id="pts">0</span> / 90</div>
+</header>
+<nav>
+  <button id="n1" class="on" onclick="show(1)">① Genmutationen</button>
+  <button id="n2" onclick="show(2)">② Zuordnen</button>
+  <button id="n3" onclick="show(3)">③ Ergebnis</button>
+</nav>
+<main>
+<!-- TEIL 1 -->
+<section id="s1">
+  <div class="box">
+    <h2><span>Teil 1: Verändere ein Gen</span></h2>
+    <div class="hint">Tippe eine Base an. Dann kannst du sie <b>austauschen</b>, davor eine Base <b>einfügen</b> oder sie <b>löschen</b>. Beobachte die Aminosäurekette. Mit „Zurücksetzen“ holst du das Original-Gen zurück.</div>
+    <div class="seqlabel">Original-Gen (DNA, codierender Strang)</div>
+    <div class="row ref" id="ref"></div>
+    <div class="seqlabel">Dein Gen (DNA) – antippen!</div>
+    <div class="row" id="dna"></div>
+    <div class="seqlabel">mRNA</div>
+    <div class="row ref" id="mrna"></div>
+    <div class="seqlabel">Aminosäurekette (Protein)</div>
+    <div class="row" id="aas"></div>
+    <div class="tools">
+      <button class="btn o" id="bSwap" disabled onclick="openPicker('swap')">Austauschen</button>
+      <button class="btn g" id="bIns" disabled onclick="openPicker('ins')">Davor einfügen</button>
+      <button class="btn r" id="bDel" disabled onclick="del()">Löschen</button>
+      <div class="picker" id="picker"><span id="pickTxt">Neue Base:</span>
+        <div class="b A" onclick="pick('A')">A</div><div class="b T" onclick="pick('T')">T</div><div class="b G" onclick="pick('G')">G</div><div class="b C" onclick="pick('C')">C</div></div>
+      <button class="btn w" onclick="resetGene()">↺ Zurücksetzen</button>
+    </div>
+    <div class="status" id="status"></div>
+  </div>
+  <div class="box">
+    <h2><span>Deine Aufträge</span></h2>
+    <div class="missions">
+      <div class="mis" id="m1"><span class="tick"></span><b>A · Stumme Mutation</b>Tausche <u>eine</u> Base so aus, dass sich die Aminosäurekette <u>nicht</u> ändert.<div class="ex">✔ Mehrere Codons stehen für dieselbe Aminosäure. Die Mutation hat keine Folgen für das Protein.</div></div>
+      <div class="mis" id="m2"><span class="tick"></span><b>B · Eine Aminosäure anders</b>Tausche <u>eine</u> Base so aus, dass sich genau <u>eine</u> Aminosäure ändert.<div class="ex">✔ Das Protein kann seine Form und Funktion ändern – oder kaum betroffen sein.</div></div>
+      <div class="mis" id="m3"><span class="tick"></span><b>C · Vorzeitiger Stopp</b>Tausche <u>eine</u> Base so aus, dass die Kette <u>zu früh</u> abbricht.<div class="ex">✔ Ein Stopp-Codon beendet die Translation. Das verkürzte Protein ist meist funktionslos.</div></div>
+      <div class="mis" id="m4"><span class="tick"></span><b>D · Leseraster verschieben</b>Lösche <u>eine</u> Base oder füge <u>eine</u> ein. Was passiert dahinter?<div class="ex">✔ Ab der Mutation werden alle Tripletts falsch gelesen: Alle folgenden Aminosäuren ändern sich.</div></div>
+    </div>
+    <div class="tools"><button class="btn g" onclick="show(2)">Weiter zu Teil 2 →</button></div>
+  </div>
+</section>
+
+<!-- TEIL 2 -->
+<section id="s2" style="display:none">
+  <div class="box">
+    <h2><span>Teil 2: Mutation oder Modifikation?</span></h2>
+    <div class="hint">Ziehe jede Karte in das passende Feld – oder tippe erst die Karte, dann das Feld an. Nur der erste Versuch bringt Punkte.</div>
+    <div class="seqlabel">Karten</div>
+    <div class="pool" id="pool"></div>
+    <div class="fb" id="fb"></div>
+  </div>
+  <div class="bins" id="bins">
+    <div class="bin" data-k="gen"><h3>Genmutation</h3></div>
+    <div class="bin" data-k="chr"><h3>Chromosomen&shy;mutation</h3></div>
+    <div class="bin" data-k="genom"><h3>Genommutation</h3></div>
+    <div class="bin" data-k="mod"><h3>Modifikation</h3></div>
+  </div>
+  <div class="tools"><button class="btn g" id="toRes" onclick="show(3)">Weiter zum Ergebnis →</button></div>
+</section>
+
+<!-- TEIL 3 -->
+<section id="s3" style="display:none">
+  <div class="box">
+    <h2><span>Dein Ergebnis</span></h2>
+    <div class="big"><span id="pts2">0</span> / 90</div>
+    <p style="text-align:center" id="verdict"></p>
+    <table class="merke">
+      <tr><th>Merke</th><th>Was ist verändert?</th><th>vererbbar?</th></tr>
+      <tr><td><b>Genmutation</b></td><td>einzelne Basen eines Gens (Austausch, Einfügen, Verlust)</td><td rowspan="3">ja – wenn Keimzellen betroffen sind</td></tr>
+      <tr><td><b>Chromosomenmutation</b></td><td>Bau eines Chromosoms (Stück fehlt, verdoppelt, verlagert)</td></tr>
+      <tr><td><b>Genommutation</b></td><td>Anzahl der Chromosomen (einzelne oder ganze Sätze)</td></tr>
+      <tr><td><b>Modifikation</b></td><td>nur der Phänotyp durch Umwelteinflüsse – Gene bleiben gleich</td><td>nein</td></tr>
+    </table>
+    <p class="hint">Übertrage deine Ergebnisse aus Teil 1 in Aufgabe 3 auf dem Arbeitsblatt.</p>
+  </div>
+</section>
+</main>
+
+<script>
+const ORIG="ATGGCTTGGAAATACGGATCTTAA";
+const CODE={UUU:'Phe',UUC:'Phe',UUA:'Leu',UUG:'Leu',CUU:'Leu',CUC:'Leu',CUA:'Leu',CUG:'Leu',AUU:'Ile',AUC:'Ile',AUA:'Ile',AUG:'Met',GUU:'Val',GUC:'Val',GUA:'Val',GUG:'Val',
+UCU:'Ser',UCC:'Ser',UCA:'Ser',UCG:'Ser',CCU:'Pro',CCC:'Pro',CCA:'Pro',CCG:'Pro',ACU:'Thr',ACC:'Thr',ACA:'Thr',ACG:'Thr',GCU:'Ala',GCC:'Ala',GCA:'Ala',GCG:'Ala',
+UAU:'Tyr',UAC:'Tyr',UAA:'Stopp',UAG:'Stopp',CAU:'His',CAC:'His',CAA:'Gln',CAG:'Gln',AAU:'Asn',AAC:'Asn',AAA:'Lys',AAG:'Lys',GAU:'Asp',GAC:'Asp',GAA:'Glu',GAG:'Glu',
+UGU:'Cys',UGC:'Cys',UGA:'Stopp',UGG:'Trp',CGU:'Arg',CGC:'Arg',CGA:'Arg',CGG:'Arg',AGU:'Ser',AGC:'Ser',AGA:'Arg',AGG:'Arg',GGU:'Gly',GGC:'Gly',GGA:'Gly',GGG:'Gly'};
+let seq=ORIG.split(''), sel=-1, mode=null, ops={swap:0,ins:0,del:0}, points=0;
+const done={};
+function translate(s){const r=[];for(let i=0;i+3<=s.length;i+=3){const c=s.slice(i,i+3).join('').replace(/T/g,'U');const a=CODE[c];r.push(a);if(a==='Stopp')break;}return r;}
+const ORIG_AA=translate(ORIG.split(''));
+function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;}
+function codons(s,target,clickable,rna){target.innerHTML='';for(let i=0;i<s.length;i+=3){const cd=el('div','codon'+(i+3>s.length?' incomplete':''));for(let j=i;j<Math.min(i+3,s.length);j++){let base=s[j];if(rna&&base==='T')base='U';const b=el('div','b '+base+(clickable&&j===sel?' sel':''),base);if(clickable){b.onclick=()=>{sel=(sel===j?-1:j);closePicker();render();};}cd.appendChild(b);}target.appendChild(cd);}}
+function render(){
+  codons(ORIG.split(''),document.getElementById('ref'),false,false);
+  codons(seq,document.getElementById('dna'),true,false);
+  codons(seq,document.getElementById('mrna'),false,true);
+  const aa=translate(seq), box=document.getElementById('aas');box.innerHTML='';
+  const n=Math.max(aa.length,ORIG_AA.length);
+  for(let i=0;i<n;i++){
+    if(i<aa.length){const d=el('div','aa'+(aa[i]==='Stopp'?' stop':'')+(aa[i]!==ORIG_AA[i]?' diff':''),aa[i]);box.appendChild(d);}
+    else{const d=el('div','aa miss','—');box.appendChild(d);}
+  }
+  ['bSwap','bIns','bDel'].forEach(id=>document.getElementById(id).disabled=(sel<0));
+  check(aa);
+}
+function openPicker(m){mode=m;document.getElementById('pickTxt').textContent=m==='swap'?'Austauschen gegen:':'Einfügen:';document.getElementById('picker').classList.add('show');}
+function closePicker(){mode=null;document.getElementById('picker').classList.remove('show');}
+function pick(b){if(sel<0)return;if(mode==='swap'){if(seq[sel]===b){closePicker();return;}seq[sel]=b;ops.swap++;}else if(mode==='ins'){seq.splice(sel,0,b);ops.ins++;sel++;}closePicker();render();}
+function del(){if(sel<0)return;seq.splice(sel,1);ops.del++;sel=-1;closePicker();render();}
+function resetGene(){seq=ORIG.split('');sel=-1;ops={swap:0,ins:0,del:0};closePicker();document.getElementById('status').textContent='';render();}
+function diffBases(){let d=0;for(let i=0;i<ORIG.length;i++)if(seq[i]!==ORIG[i])d++;return d;}
+function win(id,txt){const st=document.getElementById('status');st.textContent=txt;if(done[id])return;done[id]=true;const m=document.getElementById(id);m.classList.add('done');m.querySelector('.tick').textContent='✔';addPts(10);}
+function check(aa){
+  const st=document.getElementById('status');
+  if(seq.join('')===ORIG){st.textContent='';return;}
+  if(seq.length===ORIG.length){
+    const d=diffBases();
+    if(seq.slice(0,3).join('')!=='ATG'){st.textContent='⚠ Das Startcodon ist zerstört – die Translation beginnt hier nicht. Probiere eine andere Stelle.';return;}
+    if(d!==1){st.textContent='Mehrere Basen verändert. Für die Aufträge A–C: Zurücksetzen und nur eine Base austauschen.';return;}
+    const nd=aa.filter((a,i)=>a!==ORIG_AA[i]).length+Math.abs(aa.length-ORIG_AA.length);
+    const early=aa.indexOf('Stopp')>-1&&aa.indexOf('Stopp')<ORIG_AA.length-1;
+    if(early)win('m3','Vorzeitiges Stopp-Codon: Die Kette bricht ab!');
+    else if(nd===0)win('m1','Stumme Mutation: Base verändert, Protein gleich.');
+    else if(nd===1)win('m2','Eine Aminosäure ist ausgetauscht.');
+    else st.textContent='Eine Base ausgetauscht.';
+  } else if(Math.abs(seq.length-ORIG.length)===1){
+    win('m4',(seq.length<ORIG.length?'Base gelöscht':'Base eingefügt')+': Das Leseraster ist verschoben – dahinter ändert sich alles!');
+  } else st.textContent='Länge um mehrere Basen verändert. Probiere genau eine Base (Auftrag D).';
+}
+function addPts(p){points+=p;document.getElementById('pts').textContent=points;document.getElementById('pts2').textContent=points;verdict();}
+
+/* TEIL 2 */
+const CARDS=[
+ ['Albinismus: Gorilla ohne Melanin','gen','Ein einzelnes Gen ist verändert – kein Melanin.'],
+ ['Phenylketonurie (Stoffwechselkrankheit)','gen','Ursache ist eine Genmutation in einem Enzym-Gen.'],
+ ['Veränderter Mäuseschwanz durch ein verändertes Nukleotid','gen','Ein einziges Nukleotid ist verändert = Genmutation.'],
+ ['Katzenschrei-Syndrom: Stück von Chromosom 5 fehlt','chr','Ein Chromosomenstück fehlt = Chromosomenmutation.'],
+ ['Chromosomenstück ist verdoppelt','chr','Der Bau des Chromosoms ist verändert.'],
+ ['Trisomie 21: Chromosom 21 liegt dreifach vor','genom','Die Anzahl der Chromosomen ist verändert.'],
+ ['Zucht-Erdbeere mit vervielfachtem Chromosomensatz','genom','Ganze Chromosomensätze sind vervielfacht.'],
+ ['Löwenzahn im Gebirge bleibt klein','mod','Gleiche Gene, anderer Standort = Modifikation.'],
+ ['Antrainierte Muskeln','mod','Umwelteinfluss (Training) – nicht vererbbar.'],
+ ['Licht- und Schattenblätter einer Rotbuche','mod','Gleicher Baum, gleiche Gene – unterschiedliches Licht.']
+];
+const tries={};let selCard=null;
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function buildPool(){const pool=document.getElementById('pool');shuffle(CARDS.map((c,i)=>i)).forEach(i=>{const c=el('div','cardx',CARDS[i][0]);c.dataset.i=i;attachDrag(c);pool.appendChild(c);});}
+function attachDrag(c){
+  let ghost=null,sx=0,sy=0,moved=false,pid=null;
+  c.addEventListener('pointerdown',e=>{pid=e.pointerId;sx=e.clientX;sy=e.clientY;moved=false;c.setPointerCapture(pid);});
+  c.addEventListener('pointermove',e=>{if(pid!==e.pointerId)return;if(!moved&&Math.hypot(e.clientX-sx,e.clientY-sy)>8){moved=true;ghost=c.cloneNode(true);ghost.classList.add('drag');ghost.style.width=c.offsetWidth+'px';document.body.appendChild(ghost);c.style.opacity=.3;}
+    if(moved){ghost.style.left=(e.clientX-c.offsetWidth/2)+'px';ghost.style.top=(e.clientY-20)+'px';hl(binAt(e.clientX,e.clientY));}});
+  const end=e=>{if(pid!==e.pointerId)return;pid=null;if(moved){ghost.remove();ghost=null;c.style.opacity=1;const b=binAt(e.clientX,e.clientY);hl(null);if(b)drop(c,b);}else{selectCard(c);}};
+  c.addEventListener('pointerup',end);c.addEventListener('pointercancel',e=>{if(ghost){ghost.remove();ghost=null;}c.style.opacity=1;pid=null;hl(null);});
+}
+function binAt(x,y){for(const b of document.querySelectorAll('.bin')){const r=b.getBoundingClientRect();if(x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom)return b;}return null;}
+function hl(b){document.querySelectorAll('.bin').forEach(x=>x.classList.toggle('hot',x===b));}
+function selectCard(c){document.querySelectorAll('.cardx').forEach(x=>x.classList.remove('sel'));if(selCard===c){selCard=null;return;}selCard=c;c.classList.add('sel');}
+document.querySelectorAll('.bin').forEach(b=>b.addEventListener('click',()=>{if(selCard){const c=selCard;selCard=null;c.classList.remove('sel');drop(c,b);}}));
+function drop(c,b){
+  const i=+c.dataset.i,card=CARDS[i],fb=document.getElementById('fb');
+  tries[i]=(tries[i]||0)+1;
+  if(card[1]===b.dataset.k){
+    const p=el('div','placed',card[0]);b.appendChild(p);c.remove();
+    fb.className='fb ok';fb.textContent='Richtig! '+card[2];
+    if(tries[i]===1)addPts(5);
+    if(!document.querySelector('#pool .cardx')){fb.textContent+='  Alle Karten sortiert – weiter zum Ergebnis!';}
+  } else {
+    c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake');
+    fb.className='fb no';
+    fb.textContent=b.dataset.k==='mod'?'Nicht ganz: Bei einer Modifikation bleiben die Gene gleich. Ist hier das Erbgut verändert?':(card[1]==='mod'?'Nicht ganz: Ist hier wirklich das Erbgut verändert – oder nur die Umwelt anders?':'Nicht ganz: Frag dich – ist eine Base, ein Chromosomenstück oder die Chromosomenzahl verändert?');
+  }
+}
+function verdict(){const v=document.getElementById('verdict');v.textContent=points>=80?'Hervorragend – du bist Mutations-Profi!':points>=60?'Gut gemacht! Schau dir die Merke-Tabelle noch einmal an.':'Weiter üben: Wiederhole Teil 1 und schau dir die Merke-Tabelle genau an.';}
+function show(n){[1,2,3].forEach(k=>{document.getElementById('s'+k).style.display=k===n?'':'none';document.getElementById('n'+k).classList.toggle('on',k===n);});window.scrollTo(0,0);}
+buildPool();render();verdict();
+</script>
+</body>
+</html>
