@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Joystick-Tester – Weihnachtsspiel mit KI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inconsolata:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#E2E8E6; --gruen:#77BC1B; --dunkel:#2f5d0c; --rot:#D0281C; --orange:#E2852E; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); font-family:Consolas,"Inconsolata",monospace; color:#111; }
+  main { max-width:1100px; margin:0 auto; padding:20px; }
+  h1 { font-family:"Franklin Gothic Heavy","Arial Black",sans-serif; font-style:italic; font-size:34px; margin:6px 0 4px; }
+  h1 span, h2 span { background:var(--gruen); padding:0 8px; }
+  h2 { font-family:"Franklin Gothic Heavy","Arial Black",sans-serif; font-style:italic; font-size:22px; margin:22px 0 8px; }
+  p { font-size:17px; line-height:1.45; margin:6px 0; }
+  .hinweis { background:#fff; border-left:8px solid var(--orange); border-radius:10px; padding:12px 16px; font-size:18px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:16px; }
+  .pad { background:#fff; border-radius:14px; padding:14px; border:3px solid #ccc; }
+  .pad.aktiv { border-color:var(--gruen); }
+  .pad h3 { margin:0 0 6px; font-size:20px; }
+  .status { font-size:15px; color:#555; min-height:20px; word-break:break-word; }
+  .feld { position:relative; height:170px; background:#0d2a1a; border-radius:10px; margin:10px 0; overflow:hidden; }
+  .feld .stern { position:absolute; width:34px; height:34px; font-size:30px; line-height:34px; text-align:center; transition:transform .05s; }
+  .feld .info { position:absolute; left:8px; bottom:6px; color:#cfe; font-size:13px; }
+  .anzeige { display:flex; gap:18px; align-items:center; }
+  .kreuz { display:grid; grid-template-columns:repeat(3,40px); grid-template-rows:repeat(3,40px); gap:4px; }
+  .kreuz div { background:#ddd; border-radius:6px; display:flex; align-items:center; justify-content:center; font-weight:bold; font-size:20px; }
+  .kreuz div.an { background:var(--gruen); color:#fff; }
+  .kreuz .leer { background:transparent; }
+  .knoepfe { display:flex; flex-wrap:wrap; gap:6px; }
+  .knopf { width:44px; height:44px; border-radius:50%; background:#ddd; display:flex; align-items:center; justify-content:center; font-weight:bold; font-size:14px; }
+  .knopf.an { background:var(--rot); color:#fff; transform:scale(1.1); }
+  .achsen { font-size:13px; color:#333; margin-top:8px; }
+  .ergebnis { margin-top:8px; font-size:15px; background:#F4F7F6; border-radius:8px; padding:8px; }
+  .ok { color:var(--dunkel); font-weight:bold; }
+  .prompt { background:#fff; border-radius:12px; padding:14px; font-size:15px; white-space:pre-wrap; border:2px dashed var(--gruen); }
+  button { font-family:inherit; font-size:17px; padding:10px 18px; border:none; border-radius:10px; background:var(--gruen); color:#fff; font-weight:bold; cursor:pointer; }
+  button:active { transform:scale(.97); }
+  .klein { font-size:14px; color:#555; }
+  .tasten { font-size:16px; }
+  kbd { background:#fff; border:1px solid #999; border-bottom-width:3px; border-radius:5px; padding:1px 6px; font-family:inherit; }
+</style>
+</head>
+<body>
+<main>
+  <h1><span>Joystick-Tester</span> 🎄</h1>
+  <p>Funktioniert euer Joystick? Hier seht ihr es sofort.</p>
+
+  <div class="hinweis" id="start">
+    👉 <b>Wichtig:</b> Steckt den Joystick ein und <b>drückt einmal den Feuerknopf</b>.
+    Erst dann „sieht“ der Browser den Joystick. Das gilt auch für euer eigenes Spiel!
+  </div>
+
+  <h2><span>1. Joysticks</span></h2>
+  <div class="grid" id="pads"></div>
+
+  <h2><span>2. Tastatur-Ersatz</span></h2>
+  <p class="tasten">Kein Joystick? Dann so: <b>Spieler 1</b> <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> + <kbd>Leertaste</kbd> &nbsp;·&nbsp;
+     <b>Spieler 2</b> <kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> + <kbd>Enter</kbd></p>
+  <p class="klein">Probiert es aus: Die Sterne bei „Spieler 1“ und „Spieler 2“ bewegen sich auch mit der Tastatur.</p>
+
+  <h2><span>3. Baustein für euren Prompt</span></h2>
+  <p>Kopiert diesen Text in euren Prompt. Dann baut die KI die Steuerung richtig ein.</p>
+  <div class="prompt" id="promptText">Steuerung für 2 Spieler:
+- Nutze die Gamepad-API des Browsers (navigator.getGamepads()) und frage die Joysticks in jedem Frame neu ab.
+- Spieler 1 = Gamepad 0, Spieler 2 = Gamepad 1.
+- Bewegung: axes[0] (links/rechts) und axes[1] (hoch/runter), Schwelle 0.5. Zusätzlich die Steuerkreuz-Knöpfe 12 (hoch), 13 (runter), 14 (links), 15 (rechts).
+- Manche Joysticks melden den Stick nur über axes[9] (Hat-Schalter: -1 = hoch, -0.43 = rechts, 0.14 = runter, 0.71 = links, Ruhe über 1). Berücksichtige das auch.
+- Feuer/Aktion: Knopf 0 oder Knopf 1.
+- Zusätzlich Tastatur: Spieler 1 = W, A, S, D und Leertaste. Spieler 2 = Pfeiltasten und Enter.
+- Zeige auf dem Startbildschirm: "Drücke Feuer zum Starten". Mit Feuer startet das Spiel und nach Spielende auch ein neues Spiel.</div>
+  <p><button id="kopieren">📋 Prompt-Baustein kopieren</button> <span id="kopiert" class="klein"></span></p>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var SCHWELLE = 0.5;
+  var padsEl = document.getElementById("pads");
+  var karten = {};
+  var pos = [{ x: 60, y: 60 }, { x: 60, y: 60 }];
+  var tasten = {};
+
+  function baueKarte(i) {
+    var k = document.createElement("div");
+    k.className = "pad";
+    k.innerHTML =
+      '<h3>Spieler ' + (i + 1) + '</h3>' +
+      '<div class="status">Kein Joystick erkannt – Feuerknopf drücken.</div>' +
+      '<div class="feld"><div class="stern">' + (i === 0 ? "⭐" : "🎁") + '</div><div class="info">Bewege mich!</div></div>' +
+      '<div class="anzeige">' +
+        '<div class="kreuz">' +
+          '<div class="leer"></div><div data-r="hoch">▲</div><div class="leer"></div>' +
+          '<div data-r="links">◀</div><div class="leer"></div><div data-r="rechts">▶</div>' +
+          '<div class="leer"></div><div data-r="runter">▼</div><div class="leer"></div>' +
+        '</div>' +
+        '<div><div class="klein">Knöpfe (Nummer):</div><div class="knoepfe"></div></div>' +
+      '</div>' +
+      '<div class="achsen"></div>' +
+      '<div class="ergebnis">Test: ▲ <span data-t="hoch">–</span> ▼ <span data-t="runter">–</span> ◀ <span data-t="links">–</span> ▶ <span data-t="rechts">–</span> Feuer <span data-t="feuer">–</span></div>';
+    padsEl.appendChild(k);
+    karten[i] = {
+      el: k,
+      status: k.querySelector(".status"),
+      stern: k.querySelector(".stern"),
+      feld: k.querySelector(".feld"),
+      knoepfe: k.querySelector(".knoepfe"),
+      achsen: k.querySelector(".achsen"),
+      richt: k.querySelectorAll(".kreuz [data-r]"),
+      test: k.querySelectorAll("[data-t]"),
+      knopfAnzahl: -1,
+      geschafft: {}
+    };
+    return karten[i];
+  }
+
+  baueKarte(0);
+  baueKarte(1);
+
+  function richtungen(gp) {
+    var r = { hoch: false, runter: false, links: false, rechts: false, feuer: false };
+    if (gp) {
+      var ax = gp.axes || [];
+      var b = gp.buttons || [];
+      var gedr = function (n) { return b[n] && (b[n].pressed || b[n].value > 0.5); };
+      if ((ax[0] || 0) < -SCHWELLE || gedr(14)) r.links = true;
+      if ((ax[0] || 0) > SCHWELLE || gedr(15)) r.rechts = true;
+      if ((ax[1] || 0) < -SCHWELLE || gedr(12)) r.hoch = true;
+      if ((ax[1] || 0) > SCHWELLE || gedr(13)) r.runter = true;
+      // Manche Retro-Joysticks melden den Stick als "Hat"-Achse 9
+      // (Ruhestellung ca. 1.29, Richtungen von -1 bis 1 in 8 Stufen)
+      if (ax.length > 9 && ax[9] >= -1.01 && ax[9] <= 1.01) {
+        var h = Math.round((ax[9] + 1) * 3.5);
+        if (h === 0 || h === 1 || h === 7) r.hoch = true;
+        if (h === 1 || h === 2 || h === 3) r.rechts = true;
+        if (h === 3 || h === 4 || h === 5) r.runter = true;
+        if (h === 5 || h === 6 || h === 7) r.links = true;
+      }
+      for (var n = 0; n < b.length; n++) {
+        if (n >= 12 && n <= 15) continue;
+        if (gedr(n)) { r.feuer = true; break; }
+      }
+    }
+    return r;
+  }
+
+  function tastaturRichtungen(i) {
+    var t = tasten;
+    if (i === 0) return { hoch: t.KeyW, runter: t.KeyS, links: t.KeyA, rechts: t.KeyD, feuer: t.Space };
+    return { hoch: t.ArrowUp, runter: t.ArrowDown, links: t.ArrowLeft, rechts: t.ArrowRight, feuer: t.Enter || t.NumpadEnter };
+  }
+
+  window.addEventListener("keydown", function (e) {
+    tasten[e.code] = true;
+    if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].indexOf(e.code) >= 0) e.preventDefault();
+  });
+  window.addEventListener("keyup", function (e) { tasten[e.code] = false; });
+  window.addEventListener("blur", function () { tasten = {}; });
+
+  window.addEventListener("gamepadconnected", function (e) {
+    document.getElementById("start").innerHTML = "✅ Joystick erkannt: <b>" + kurzName(e.gamepad.id) + "</b>. Bewegt den Stick und drückt die Knöpfe!";
+  });
+
+  function kurzName(id) {
+    return String(id || "Joystick").replace(/\s*\(.*?\)\s*/g, " ").trim().slice(0, 60) || "Joystick";
+  }
+
+  function zeichne() {
+    var liste = [];
+    try { liste = navigator.getGamepads ? navigator.getGamepads() : []; } catch (err) { liste = []; }
+    var gefunden = [];
+    for (var j = 0; j < liste.length; j++) if (liste[j]) gefunden.push(liste[j]);
+
+    for (var i = 0; i < 2; i++) {
+      var k = karten[i];
+      var gp = gefunden[i] || null;
+      var r = richtungen(gp);
+      var t = tastaturRichtungen(i);
+      ["hoch", "runter", "links", "rechts", "feuer"].forEach(function (key) { r[key] = r[key] || !!t[key]; });
+
+      if (gp) {
+        k.el.classList.add("aktiv");
+        k.status.innerHTML = '<span class="ok">✔ verbunden:</span> ' + kurzName(gp.id) + ' (Gamepad ' + gp.index + ')';
+        if (k.knopfAnzahl !== gp.buttons.length) {
+          k.knopfAnzahl = gp.buttons.length;
+          var html = "";
+          for (var n = 0; n < gp.buttons.length; n++) html += '<div class="knopf" data-n="' + n + '">' + n + '</div>';
+          k.knoepfe.innerHTML = html;
+        }
+        var kn = k.knoepfe.children;
+        for (var m = 0; m < kn.length; m++) {
+          var bt = gp.buttons[m];
+          kn[m].classList.toggle("an", !!(bt && (bt.pressed || bt.value > 0.5)));
+        }
+        var ax = [];
+        for (var a = 0; a < gp.axes.length; a++) ax.push("axes[" + a + "] = " + gp.axes[a].toFixed(2));
+        k.achsen.textContent = ax.join("   ");
+      } else {
+        k.el.classList.remove("aktiv");
+        k.status.textContent = "Kein Joystick erkannt – Feuerknopf drücken. (Tastatur geht trotzdem.)";
+        if (k.knopfAnzahl !== 0) { k.knopfAnzahl = 0; k.knoepfe.innerHTML = '<span class="klein">–</span>'; k.achsen.textContent = ""; }
+      }
+
+      for (var q = 0; q < k.richt.length; q++) k.richt[q].classList.toggle("an", !!r[k.richt[q].getAttribute("data-r")]);
+      for (var s = 0; s < k.test.length; s++) {
+        var key = k.test[s].getAttribute("data-t");
+        if (r[key]) k.geschafft[key] = true;
+        k.test[s].innerHTML = k.geschafft[key] ? '<span class="ok">✔</span>' : "–";
+      }
+
+      var p = pos[i];
+      var breite = k.feld.clientWidth - 34, hoehe = k.feld.clientHeight - 34;
+      if (r.links) p.x -= 4;
+      if (r.rechts) p.x += 4;
+      if (r.hoch) p.y -= 4;
+      if (r.runter) p.y += 4;
+      p.x = Math.max(0, Math.min(breite, p.x));
+      p.y = Math.max(0, Math.min(hoehe, p.y));
+      k.stern.style.left = p.x + "px";
+      k.stern.style.top = p.y + "px";
+      k.stern.style.transform = r.feuer ? "scale(1.6)" : "scale(1)";
+    }
+    requestAnimationFrame(zeichne);
+  }
+  requestAnimationFrame(zeichne);
+
+  document.getElementById("kopieren").addEventListener("click", function () {
+    var text = document.getElementById("promptText").textContent;
+    var meldung = document.getElementById("kopiert");
+    function fallback() {
+      var ta = document.createElement("textarea");
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); meldung.textContent = "✔ kopiert!"; }
+      catch (e) { meldung.textContent = "Bitte Text markieren und mit Strg+C kopieren."; }
+      document.body.removeChild(ta);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { meldung.textContent = "✔ kopiert!"; }, fallback);
+    } else { fallback(); }
+  });
+})();
+</script>
+</body>
+</html>
