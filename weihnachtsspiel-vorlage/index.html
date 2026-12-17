@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weihnachtsspiel</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  canvas { display: block; margin: 0 auto; width: min(100vw, calc(100vh * 16 / 9)); height: auto; }
+</style>
+</head>
+<body>
+<canvas id="spiel" width="960" height="540"></canvas>
+<script>
+// =====================================================================
+// SPIEL-TEIL ANFANG  (Nur hier darf die KI etwas ändern!)
+// =====================================================================
+
+const TITEL = "Geschenke-Jagd";
+const TEAM = "Team Schneeflocke";          // nur ein Fantasiename, keine echten Namen!
+const ANLEITUNG = "Fangt die Geschenke! Kohle gibt einen Minuspunkt.";
+const SPIELZEIT = 60;                      // Sekunden
+
+let figuren = [];
+let dinge = [];
+let naechstesDing = 0;
+const schnee = [];
+for (let i = 0; i < 80; i++) schnee.push({ x: Math.random() * 960, y: Math.random() * 540, r: 1 + Math.random() * 2 });
+
+// wird bei jedem Spielstart aufgerufen
+function spielStart() {
+  figuren = [
+    { x: 300, y: 480, bild: "🧝", farbe: "#D0281C" },
+    { x: 660, y: 480, bild: "🎅", farbe: "#2E8B57" }
+  ];
+  dinge = [];
+  naechstesDing = 0;
+}
+
+// wird ca. 60-mal pro Sekunde aufgerufen; dt = Zeit seit dem letzten Mal in Sekunden
+function spielUpdate(dt) {
+  for (let i = 0; i < 2; i++) {
+    const e = eingabe(i);                  // e.links, e.rechts, e.hoch, e.runter, e.feuer, e.feuerNeu
+    if (e.links) figuren[i].x -= 420 * dt;
+    if (e.rechts) figuren[i].x += 420 * dt;
+    figuren[i].x = Math.max(30, Math.min(930, figuren[i].x));
+  }
+  naechstesDing -= dt;
+  if (naechstesDing <= 0) {
+    dinge.push({ x: 40 + Math.random() * 880, y: -30, tempo: 140 + Math.random() * 120, kohle: Math.random() < 0.25 });
+    naechstesDing = 0.6;
+  }
+  for (const d of dinge) d.y += d.tempo * dt;
+  for (const d of dinge) {
+    for (let i = 0; i < 2; i++) {
+      if (!d.weg && Math.abs(d.x - figuren[i].x) < 40 && Math.abs(d.y - figuren[i].y) < 40) {
+        punkte[i] += d.kohle ? -1 : 1;
+        d.weg = true;
+      }
+    }
+  }
+  dinge = dinge.filter(d => !d.weg && d.y < 580);
+}
+
+// zeichnet das Spielfeld
+function spielZeichnen(ctx) {
+  ctx.fillStyle = "#0b1d3a";
+  ctx.fillRect(0, 0, 960, 540);
+  ctx.fillStyle = "white";
+  for (const s of schnee) { ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill(); }
+  ctx.fillStyle = "#e8f0ff";
+  ctx.fillRect(0, 510, 960, 30);
+  ctx.font = "36px 'Segoe UI Emoji', sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  for (const d of dinge) {
+    if (d.kohle) { ctx.fillStyle = "#222"; ctx.beginPath(); ctx.arc(d.x, d.y, 16, 0, Math.PI * 2); ctx.fill(); }
+    else ctx.fillText("🎁", d.x, d.y);
+  }
+  ctx.font = "52px 'Segoe UI Emoji', sans-serif";
+  for (const f of figuren) {
+    ctx.fillStyle = f.farbe;
+    ctx.beginPath(); ctx.ellipse(f.x, f.y + 26, 30, 8, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillText(f.bild, f.x, f.y);
+  }
+}
+
+// =====================================================================
+// SPIEL-TEIL ENDE
+// =====================================================================
+
+
+// =====================================================================
+// STEUERUNG – NICHT ÄNDERN!  (Joystick Speedlink Competition Pro + Tastatur)
+// Spieler 1: Joystick 1 oder W A S D + Leertaste
+// Spieler 2: Joystick 2 oder Pfeiltasten + Enter
+// =====================================================================
+const tasten = {};
+const tastenNeu = {};
+window.addEventListener("keydown", function (ev) {
+  tasten[ev.code] = true;
+  if (!ev.repeat) tastenNeu[ev.code] = true;
+  if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Enter"].includes(ev.code)) ev.preventDefault();
+});
+window.addEventListener("keyup", function (ev) { tasten[ev.code] = false; });
+window.addEventListener("blur", function () { for (const k in tasten) tasten[k] = false; });
+
+const TASTEN = [
+  { hoch: "KeyW", runter: "KeyS", links: "KeyA", rechts: "KeyD", feuer: ["Space"] },
+  { hoch: "ArrowUp", runter: "ArrowDown", links: "ArrowLeft", rechts: "ArrowRight", feuer: ["Enter", "NumpadEnter"] }
+];
+let joysticks = [];
+const eingaben = [{}, {}];
+const feuerVorher = [false, false];
+
+function leseJoystick(gp) {
+  const r = { hoch: false, runter: false, links: false, rechts: false, feuer: false };
+  if (!gp) return r;
+  const ax = gp.axes || [];
+  const b = gp.buttons || [];
+  const gedrueckt = n => !!(b[n] && (b[n].pressed || b[n].value > 0.5));
+  if ((ax[0] || 0) < -0.5 || gedrueckt(14)) r.links = true;
+  if ((ax[0] || 0) > 0.5 || gedrueckt(15)) r.rechts = true;
+  if ((ax[1] || 0) < -0.5 || gedrueckt(12)) r.hoch = true;
+  if ((ax[1] || 0) > 0.5 || gedrueckt(13)) r.runter = true;
+  // manche Joysticks melden den Stick als "Hat" auf Achse 9
+  if (ax.length > 9 && ax[9] >= -1.01 && ax[9] <= 1.01) {
+    const h = Math.round((ax[9] + 1) * 3.5);
+    if (h === 0 || h === 1 || h === 7) r.hoch = true;
+    if (h === 1 || h === 2 || h === 3) r.rechts = true;
+    if (h === 3 || h === 4 || h === 5) r.runter = true;
+    if (h === 5 || h === 6 || h === 7) r.links = true;
+  }
+  for (let n = 0; n < b.length; n++) {
+    if (n >= 12 && n <= 15) continue;
+    if (gedrueckt(n)) { r.feuer = true; break; }
+  }
+  return r;
+}
+
+function aktualisiereEingaben() {
+  let liste = [];
+  try { liste = navigator.getGamepads ? Array.from(navigator.getGamepads()) : []; } catch (err) { liste = []; }
+  joysticks = liste.filter(g => g && g.connected !== false);
+  for (let i = 0; i < 2; i++) {
+    const j = leseJoystick(joysticks[i]);
+    const t = TASTEN[i];
+    const e = {
+      hoch: j.hoch || !!tasten[t.hoch],
+      runter: j.runter || !!tasten[t.runter],
+      links: j.links || !!tasten[t.links],
+      rechts: j.rechts || !!tasten[t.rechts],
+      feuer: j.feuer || t.feuer.some(k => tasten[k] || tastenNeu[k])
+    };
+    e.feuerNeu = e.feuer && !feuerVorher[i];
+    feuerVorher[i] = e.feuer;
+    eingaben[i] = e;
+  }
+  for (const k in tastenNeu) delete tastenNeu[k];
+}
+
+// So fragt das Spiel die Steuerung ab: eingabe(0) = Spieler 1, eingabe(1) = Spieler 2
+function eingabe(spieler) { return eingaben[spieler] || {}; }
+
+
+// =====================================================================
+// RAHMEN – NICHT ÄNDERN!  (Startbildschirm, Zeit, Punkte, Spielende)
+// =====================================================================
+const leinwand = document.getElementById("spiel");
+const ctx = leinwand.getContext("2d");
+let zustand = "start";
+let restzeit = SPIELZEIT;
+let punkte = [0, 0];
+let endeSeit = 0;
+let letzteZeit = performance.now();
+
+function text(t, x, y, groesse, farbe, fett) {
+  ctx.font = (fett ? "bold " : "") + groesse + "px Arial, 'Segoe UI Emoji', sans-serif";
+  ctx.fillStyle = farbe;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(t, x, y);
+}
+
+function zeichneStatus() {
+  const s = "🎮 Joystick 1: " + (joysticks[0] ? "✔" : "–") + "   Joystick 2: " + (joysticks[1] ? "✔" : "–");
+  ctx.font = "16px Arial, 'Segoe UI Emoji', sans-serif";
+  ctx.textAlign = "left"; ctx.textBaseline = "bottom"; ctx.fillStyle = "rgba(255,255,255,0.8)";
+  ctx.fillText(s, 10, 532);
+}
+
+function zeichneStart() {
+  ctx.fillStyle = "#0b1d3a"; ctx.fillRect(0, 0, 960, 540);
+  text("🎄 " + TITEL + " 🎄", 480, 150, 56, "#77BC1B", true);
+  text(ANLEITUNG, 480, 240, 24, "white", false);
+  text("Spieler 1: Joystick 1 oder W A S D + Leertaste", 480, 300, 20, "#ffd6d6", false);
+  text("Spieler 2: Joystick 2 oder Pfeiltasten + Enter", 480, 330, 20, "#d6ffd6", false);
+  if (Math.floor(performance.now() / 500) % 2 === 0) text("Drücke Feuer zum Starten!", 480, 400, 30, "#FFD700", true);
+  text("Ein Spiel von " + TEAM + " – erstellt mit Hilfe von KI", 480, 470, 16, "#bbb", false);
+  zeichneStatus();
+}
+
+function zeichnePunkte() {
+  ctx.fillStyle = "rgba(0,0,0,0.45)"; ctx.fillRect(0, 0, 960, 44);
+  ctx.font = "bold 24px Arial, sans-serif"; ctx.textBaseline = "middle";
+  ctx.textAlign = "left"; ctx.fillStyle = "#ff8a8a"; ctx.fillText("Spieler 1: " + punkte[0], 16, 22);
+  ctx.textAlign = "right"; ctx.fillStyle = "#8aff8a"; ctx.fillText("Spieler 2: " + punkte[1], 944, 22);
+  ctx.textAlign = "center"; ctx.fillStyle = "white"; ctx.fillText("⏱ " + Math.ceil(Math.max(0, restzeit)), 480, 22);
+}
+
+function zeichneEnde() {
+  ctx.fillStyle = "rgba(0,0,0,0.7)"; ctx.fillRect(0, 0, 960, 540);
+  let sieger = "Unentschieden!";
+  if (punkte[0] > punkte[1]) sieger = "Spieler 1 gewinnt!";
+  if (punkte[1] > punkte[0]) sieger = "Spieler 2 gewinnt!";
+  text("Spielende", 480, 150, 48, "white", true);
+  text(sieger, 480, 240, 52, "#FFD700", true);
+  text(punkte[0] + " : " + punkte[1], 480, 320, 40, "white", true);
+  if (performance.now() - endeSeit > 1500) text("Drücke Feuer für ein neues Spiel", 480, 410, 26, "#77BC1B", true);
+  text("Ein Spiel von " + TEAM + " – erstellt mit Hilfe von KI", 480, 480, 16, "#bbb", false);
+}
+
+function neuesSpiel() {
+  punkte = [0, 0];
+  restzeit = SPIELZEIT;
+  spielStart();
+  zustand = "spiel";
+}
+
+function schleife(jetzt) {
+  const dt = Math.min(0.05, (jetzt - letzteZeit) / 1000);
+  letzteZeit = jetzt;
+  aktualisiereEingaben();
+  const feuer = eingabe(0).feuerNeu || eingabe(1).feuerNeu;
+  try {
+    if (zustand === "start") {
+      zeichneStart();
+      if (feuer) neuesSpiel();
+    } else if (zustand === "spiel") {
+      restzeit -= dt;
+      spielUpdate(dt);
+      spielZeichnen(ctx);
+      zeichnePunkte();
+      if (restzeit <= 0) { zustand = "ende"; endeSeit = performance.now(); }
+    } else {
+      spielZeichnen(ctx);
+      zeichnePunkte();
+      zeichneEnde();
+      if (feuer && performance.now() - endeSeit > 1500) zustand = "start";
+    }
+  } catch (fehler) {
+    ctx.fillStyle = "#7a0000"; ctx.fillRect(0, 200, 960, 140);
+    text("Fehler im Spiel-Teil:", 480, 240, 26, "white", true);
+    text(String(fehler.message || fehler).slice(0, 80), 480, 290, 20, "white", false);
+    text("Kopiert diese Meldung und schickt sie an die KI.", 480, 325, 18, "#ffd", false);
+  }
+  requestAnimationFrame(schleife);
+}
+requestAnimationFrame(schleife);
+</script>
+</body>
+</html>

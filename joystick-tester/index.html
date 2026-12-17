@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Joystick-Tester – Weihnachtsspiel mit KI</title>
+<title>Joystick-Tester und Spielvorlage – Weihnachtsspiel mit KI</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inconsolata:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -40,6 +40,7 @@
   button:active { transform:scale(.97); }
   .klein { font-size:14px; color:#555; }
   .tasten { font-size:16px; }
+  a button { margin-right:6px; }
   kbd { background:#fff; border:1px solid #999; border-bottom-width:3px; border-radius:5px; padding:1px 6px; font-family:inherit; }
 </style>
 </head>
@@ -61,17 +62,31 @@
      <b>Spieler 2</b> <kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> + <kbd>Enter</kbd></p>
   <p class="klein">Probiert es aus: Die Sterne bei „Spieler 1“ und „Spieler 2“ bewegen sich auch mit der Tastatur.</p>
 
-  <h2><span>3. Baustein für euren Prompt</span></h2>
-  <p>Kopiert diesen Text in euren Prompt. Dann baut die KI die Steuerung richtig ein.</p>
-  <div class="prompt" id="promptText">Steuerung für 2 Spieler:
-- Nutze die Gamepad-API des Browsers (navigator.getGamepads()) und frage die Joysticks in jedem Frame neu ab.
-- Spieler 1 = Gamepad 0, Spieler 2 = Gamepad 1.
-- Bewegung: axes[0] (links/rechts) und axes[1] (hoch/runter), Schwelle 0.5. Zusätzlich die Steuerkreuz-Knöpfe 12 (hoch), 13 (runter), 14 (links), 15 (rechts).
-- Manche Joysticks melden den Stick nur über axes[9] (Hat-Schalter: -1 = hoch, -0.43 = rechts, 0.14 = runter, 0.71 = links, Ruhe über 1). Berücksichtige das auch.
-- Feuer/Aktion: Knopf 0 oder Knopf 1.
-- Zusätzlich Tastatur: Spieler 1 = W, A, S, D und Leertaste. Spieler 2 = Pfeiltasten und Enter.
-- Zeige auf dem Startbildschirm: "Drücke Feuer zum Starten". Mit Feuer startet das Spiel und nach Spielende auch ein neues Spiel.</div>
-  <p><button id="kopieren">📋 Prompt-Baustein kopieren</button> <span id="kopiert" class="klein"></span></p>
+  <h2><span>3. Spielvorlage für eure KI</span></h2>
+  <p>Die Vorlage ist schon ein fertiges Spiel. Die Steuerung funktioniert darin sicher.
+     Ihr lasst die KI <b>nur das Spiel verändern</b> – nicht die Steuerung.</p>
+  <p><a href="../weihnachtsspiel-vorlage/" target="_blank"><button type="button">▶ Vorlage ausprobieren</button></a>
+     <button id="kopieren">📋 Prompt + Vorlage kopieren</button> <span id="kopiert" class="klein"></span></p>
+  <p class="klein">Einfügen in die KI, dann oben bei „Unser Wunsch“ eure Idee eintragen.</p>
+  <div class="prompt" id="promptText">Du hilfst uns, ein einfaches Weihnachtsspiel für 2 Spieler zu bauen. Wir sind in Klasse 6.
+Unten steht unsere Spielvorlage als HTML-Datei. Sie funktioniert schon.
+
+Regeln für dich:
+1. Ändere NUR den Bereich zwischen "SPIEL-TEIL ANFANG" und "SPIEL-TEIL ENDE".
+2. Die Bereiche STEUERUNG und RAHMEN bleiben genau gleich. Für die Steuerung nutzt du nur eingabe(0) und eingabe(1).
+3. Gib immer die komplette HTML-Datei in einem einzigen Codeblock zurück.
+4. Keine Bilder oder Dateien aus dem Internet – nur Formen, Farben und Emojis.
+5. Halte das Spiel einfach. Erkläre danach in 2 kurzen Sätzen, was du geändert hast.
+
+Unser Wunsch: HIER EURE IDEE EINTRAGEN
+
+--- VORLAGE ---</div>
+
+  <h2><span>4. In kleinen Schritten</span></h2>
+  <p><b>Stufe 1:</b> Titel, Teamname, Figuren und Farben ändern. &nbsp;
+     <b>Stufe 2:</b> Eine Spielregel ändern (was fällt herunter? wie viele Punkte?). &nbsp;
+     <b>★ Stufe 3:</b> Ein ganz eigenes Spiel.</p>
+  <p>Nach jedem Schritt: testen und als neue Version speichern (Spiel_v1.html, Spiel_v2.html …).</p>
 </main>
 
 <script>
@@ -226,18 +241,25 @@
   }
   requestAnimationFrame(zeichne);
 
+  var vorlage = "";
+  fetch("../weihnachtsspiel-vorlage/index.html", { cache: "no-store" })
+    .then(function (r) { return r.ok ? r.text() : ""; })
+    .then(function (t) { vorlage = t; })
+    .catch(function () { vorlage = ""; });
+
   document.getElementById("kopieren").addEventListener("click", function () {
-    var text = document.getElementById("promptText").textContent;
     var meldung = document.getElementById("kopiert");
+    if (!vorlage) { meldung.textContent = "Vorlage noch nicht geladen – kurz warten und nochmal klicken."; return; }
+    var text = document.getElementById("promptText").textContent + "\n" + vorlage;
     function fallback() {
       var ta = document.createElement("textarea");
       ta.value = text; document.body.appendChild(ta); ta.select();
-      try { document.execCommand("copy"); meldung.textContent = "✔ kopiert!"; }
-      catch (e) { meldung.textContent = "Bitte Text markieren und mit Strg+C kopieren."; }
+      try { document.execCommand("copy"); meldung.textContent = "✔ kopiert! Jetzt in die KI einfügen."; }
+      catch (e) { meldung.textContent = "Kopieren ging nicht – bitte Lehrkraft fragen."; }
       document.body.removeChild(ta);
     }
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(function () { meldung.textContent = "✔ kopiert!"; }, fallback);
+      navigator.clipboard.writeText(text).then(function () { meldung.textContent = "✔ kopiert! Jetzt in die KI einfügen."; }, fallback);
     } else { fallback(); }
   });
 })();
