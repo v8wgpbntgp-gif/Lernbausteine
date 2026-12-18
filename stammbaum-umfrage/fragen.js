@@ -25,7 +25,6 @@ const TEILE = [
   {
     id: "A", titel: "Zu dir", intro: "Die Umfrage ist anonym. Schreib bitte nirgends deinen Namen hin.",
     fragen: [
-      { id: "a_klasse", typ: "wahl", text: "Deine Klasse", optionen: ["10a", "10b", "10c", "10d", "andere"], pflicht: false },
       { id: "a_geraet", typ: "wahl", text: "Womit hast du das Lernmodul bearbeitet?", optionen: ["Tablet", "Laptop/PC", "Handy"], pflicht: false },
       { id: "a_fertig", typ: "wahl", text: "Wie weit bist du im Lernmodul gekommen?", optionen: ["alle Module und das Quiz", "alle Module, aber kein Quiz", "etwa die Hälfte", "weniger als die Hälfte"], pflicht: true },
       { id: "a_note", typ: "wahl", text: "Welche Note hat dir das Lernmodul am Ende angezeigt?", optionen: ["1", "2", "3", "4", "5", "6", "weiß nicht / kein Quiz"], pflicht: false }

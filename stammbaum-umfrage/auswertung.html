@@ -165,6 +165,7 @@ function msg(t, err){ $("msg").textContent=t; $("msg").className="msg"+(err?" er
 function start(demo){
   const kl = [...new Set(ROWS.map(r=>r.a_klasse).filter(Boolean))].sort();
   $("klasse").innerHTML = `<option value="">alle (${ROWS.length})</option>` + kl.map(k=>`<option>${esc(k)}</option>`).join("");
+  $("klasse").parentElement.style.display = kl.length ? "" : "none";
   $("out").classList.remove("hidden");
   draw(demo);
 }
@@ -280,8 +281,8 @@ function demoData(){
   const bess=["Bei den Wahrscheinlichkeiten mehr Erklärung.","Manche Texte waren zu lang.","Auf dem Handy war es klein.","Mehr Tipps, wenn man nicht weiterkommt."];
   const buch=["Man kann besser nachfragen.","Im Heft merke ich es mir besser.","Für die LK übt man mit Aufgaben besser."];
   return Array.from({length:52},(_,i)=>{
-    const r={_id:"demo"+i,_zeit:new Date().toISOString(),a_klasse:pick(["10a","10b"],[1,1]),a_geraet:pick(["Tablet","Laptop/PC","Handy"],[5,3,1]),
-      a_fertig:pick(TEILE[0].fragen[2].optionen,[6,2,1,.5]),a_note:pick(["1","2","3","4","5","weiß nicht / kein Quiz"],[2,4,3,1.5,.5,1])};
+    const r={_id:"demo"+i,_zeit:new Date().toISOString(),a_geraet:pick(["Tablet","Laptop/PC","Handy"],[5,3,1]),
+      a_fertig:pick(TEILE[0].fragen[1].optionen,[6,2,1,.5]),a_note:pick(["1","2","3","4","5","weiß nicht / kein Quiz"],[2,4,3,1.5,.5,1])};
     for(const [k,m] of Object.entries(tips)){
       const q=ALLQ.find(x=>x.id===k); const [lo,hi]=q.typ==="vergleich"?[-2,2]:q.typ==="koennen"?[1,4]:[1,5];
       r[k]=Math.max(lo,Math.min(hi,Math.round(m+(rnd()+rnd()+rnd()-1.5)*1.6)));
