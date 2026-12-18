@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Auswertung: Umfrage Lernmodul Stammbaumanalyse</title>
+<style>
+  :root{--pri:#2f6b4f;--pri-d:#1f4b37;--sec:#1f5f8b;--bg:#eef0e6;--surf:#fff;--surf2:#f7f8f2;--text:#1c2a23;--muted:#52615a;--line:#d6dccf;--bad:#b3362b;--r:16px;--sh:0 6px 24px rgba(30,60,45,.10),0 1px 3px rgba(30,60,45,.08)}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:"Atkinson Hyperlegible",Arial,sans-serif;font-size:15px;line-height:1.4}
+  .wrap{max-width:1000px;margin:0 auto;padding:22px 16px 60px}
+  h1{font-family:Fraunces,Georgia,serif;color:var(--pri-d);margin:4px 0}
+  h2{font-family:Fraunces,Georgia,serif;margin:0 0 4px;font-size:21px}
+  .sub{color:var(--muted);margin:0 0 12px}
+  .card{background:var(--surf);border-radius:var(--r);box-shadow:var(--sh);padding:18px 20px;margin:14px 0}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+  .row label{display:flex;flex-direction:column;font-size:13px;color:var(--muted);gap:3px}
+  input[type=text],input[type=password],select{font:inherit;padding:8px 10px;border:2px solid var(--line);border-radius:10px;min-width:220px}
+  button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:9px 16px;cursor:pointer;background:var(--pri);color:#fff}
+  button.sec{background:var(--surf);color:var(--pri-d);border:2px solid var(--pri)}
+  .msg{margin-top:10px;font-size:14px}
+  .msg.err{color:var(--bad)}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+  .kpi{background:var(--surf2);border-radius:12px;padding:12px 14px}
+  .kpi b{display:block;font-size:28px;font-family:Fraunces,Georgia,serif;color:var(--pri-d)}
+  .kpi span{color:var(--muted);font-size:13px}
+  table.st{width:100%;border-collapse:collapse}
+  table.st td{padding:5px 6px;vertical-align:middle}
+  table.st td.l{width:30%;font-size:14px}
+  table.st td.m{width:70px;text-align:right;font-weight:700;white-space:nowrap}
+  table.st td.n{width:44px;text-align:right;color:var(--muted);font-size:12px}
+  .stack{display:flex;height:24px;border-radius:6px;overflow:hidden;background:#f0f0f0}
+  .stack i{display:block;height:100%;font-style:normal;font-size:11px;color:#fff;text-align:center;line-height:24px;overflow:hidden;white-space:nowrap}
+  .stack i.light{color:#1c2a23}
+  .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted);margin:8px 0 4px}
+  .legend span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--c)}
+  .div{position:relative;height:24px;background:linear-gradient(90deg,#eaf1f7 50%,#eef5e6 50%);border-radius:6px}
+  .div::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:#888}
+  .div .dot{position:absolute;top:3px;width:18px;height:18px;border-radius:50%;margin-left:-9px;border:2px solid #fff;box-shadow:0 0 0 1px #0003}
+  .axis{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+  .hbar{display:flex;align-items:center;gap:8px;margin:4px 0;font-size:14px}
+  .hbar .lab{width:42%}
+  .hbar .track{flex:1;background:#f0f0f0;border-radius:6px;height:20px;overflow:hidden}
+  .hbar .fill{height:100%;background:var(--pri)}
+  .hbar .fill.alt{background:#c0504d}
+  .hbar .v{width:56px;text-align:right;font-weight:700}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  @media(max-width:760px){.grid2{grid-template-columns:1fr}table.st td.l{width:38%}}
+  ul.txt{margin:6px 0 14px;padding-left:20px}
+  ul.txt li{margin:4px 0}
+  details summary{cursor:pointer;font-weight:700}
+  ol li{margin:6px 0}
+  code,pre{font-family:ui-monospace,Menlo,monospace;font-size:13px;background:var(--surf2);border-radius:6px}
+  code{padding:1px 5px}
+  pre{padding:10px;max-height:260px;overflow:auto;border:1px solid var(--line)}
+  .hidden{display:none}
+  @media print{body{background:#fff}.noprint{display:none!important}.card{box-shadow:none;border:1px solid #ccc;break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="sub">Nur für die Lehrkraft</p>
+  <h1>Auswertung: Lernmodul Stammbaumanalyse</h1>
+  <p class="sub">Schülerumfrage zum Lernmodul im Vergleich mit Lehrbuch + Anwendungsaufgaben</p>
+
+  <div class="card noprint">
+    <div class="row">
+      <label>Web-App-URL (Google Apps Script)<input type="text" id="url" placeholder="https://script.google.com/macros/s/…/exec" style="min-width:360px"></label>
+      <label>Lehrer-Schlüssel<input type="password" id="key" autocomplete="off"></label>
+      <button id="load">Ergebnisse laden</button>
+      <button class="sec" id="demo">Beispieldaten ansehen</button>
+    </div>
+    <label style="font-size:13px;color:var(--muted);display:block;margin-top:8px"><input type="checkbox" id="remember"> URL und Schlüssel auf diesem Gerät merken</label>
+    <div class="msg" id="msg"></div>
+  </div>
+
+  <div id="out" class="hidden">
+    <div class="card noprint">
+      <div class="row">
+        <label>Klasse<select id="klasse"></select></label>
+        <button class="sec" id="csv">Als CSV (Excel) herunterladen</button>
+        <button class="sec" id="print">Drucken / als PDF</button>
+      </div>
+    </div>
+    <div id="report"></div>
+  </div>
+
+  <div class="card noprint">
+    <details id="setup">
+      <summary>Einrichtung (einmalig, ca. 10 Minuten)</summary>
+      <p>GitHub Pages kann nur Seiten anzeigen, aber keine Antworten speichern. Deshalb landen die Antworten in einer Google-Tabelle in deinem eigenen Google-Konto. Die Umfrage ist anonym (keine Namen, keine Anmeldung).</p>
+      <ol>
+        <li>Neue Google-Tabelle öffnen: <a href="https://sheets.new" target="_blank" rel="noopener">sheets.new</a>, z. B. „Umfrage Stammbaumanalyse“ nennen.</li>
+        <li>Im Menü <b>Erweiterungen → Apps Script</b> öffnen, den vorhandenen Code löschen und den Code unten einfügen.</li>
+        <li>In Zeile 7 bei <code>LEHRER_SCHLUESSEL</code> ein eigenes Passwort eintragen und speichern (Disketten-Symbol).</li>
+        <li><b>Bereitstellen → Neue Bereitstellung</b> → Zahnrad → <b>Web-App</b>. „Ausführen als: Ich“, „Zugriff: Jeder“ → Bereitstellen. Google fragt nach Berechtigungen: mit deinem Konto erlauben (bei „Google hat diese App nicht überprüft“ auf „Erweitert → Weiter zu …“).</li>
+        <li>Die angezeigte <b>Web-App-URL</b> (endet auf <code>/exec</code>) kopieren. Damit die Umfrage absenden kann, muss sie in <code>stammbaum-umfrage/fragen.js</code> bei <code>ENDPOINT</code> stehen. Schick sie Claude, oder trag sie selbst auf GitHub ein.</li>
+        <li>Hier oben URL und Schlüssel eintragen und „Ergebnisse laden“ klicken. Die Rohdaten siehst du jederzeit auch direkt in der Google-Tabelle.</li>
+      </ol>
+      <p><b>Hinweis:</b> Wenn du den Code später änderst, unter „Bereitstellungen verwalten“ eine neue Version der bestehenden Bereitstellung anlegen, sonst ändert sich die URL.</p>
+      <button class="sec" id="copy">Code kopieren</button> <span id="copied" class="sub"></span>
+      <pre id="code">Lade Code …</pre>
+    </details>
+  </div>
+</div>
+
+<script src="fragen.js"></script>
+<script>
+const LS = "umfrage-stammbaum-auswertung";
+const $ = id => document.getElementById(id);
+const ALLQ = TEILE.flatMap(t=>t.fragen);
+const C5 = ["#b3362b","#e6a093","#cfd3cc","#93c47d","#2f6b4f"];
+const CV = ["#1f5f8b","#8db4d3","#cfd3cc","#93c47d","#2f6b4f"];
+const C4 = ["#b3362b","#e6a093","#93c47d","#2f6b4f"];
+let ROWS = [];
+
+function esc(s){return String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+const fmt = (x,d=1) => x.toLocaleString("de-DE",{minimumFractionDigits:d,maximumFractionDigits:d});
+
+// gespeicherte Zugangsdaten
+const st = JSON.parse(localStorage.getItem(LS)||"{}");
+$("url").value = st.url || ENDPOINT || "";
+$("key").value = st.key || "";
+$("remember").checked = !!st.url;
+
+fetch("apps-script.gs").then(r=>r.text()).then(t=>$("code").textContent=t).catch(()=>$("code").textContent="Code konnte nicht geladen werden – Datei apps-script.gs im Repo öffnen.");
+$("copy").onclick = ()=>navigator.clipboard.writeText($("code").textContent).then(()=>$("copied").textContent="kopiert ✓");
+if(!ENDPOINT && !st.url) $("setup").open = true;
+
+// Zeilen aus der Tabelle in einheitliche Form bringen
+function normalize(r){
+  const o = { _id: r.id, _zeit: r.eingang || r.zeit };
+  ALLQ.forEach(q=>{
+    let v = r[q.id];
+    if(v===undefined || v==="" || v===null) return;
+    if(q.typ==="mehrfach") v = Array.isArray(v) ? v : String(v).split(" | ");
+    else if(["likert","koennen","vergleich"].includes(q.typ)) v = Number(v);
+    else v = String(v);
+    o[q.id]=v;
+  });
+  return o;
+}
+
+$("load").onclick = async ()=>{
+  const url=$("url").value.trim(), key=$("key").value;
+  if(!url){ return msg("Bitte zuerst die Web-App-URL eintragen (siehe Einrichtung unten).", true); }
+  if($("remember").checked) localStorage.setItem(LS, JSON.stringify({url,key})); else localStorage.removeItem(LS);
+  msg("Lade …");
+  try{
+    const res = await fetch(url + (url.includes("?")?"&":"?") + "key=" + encodeURIComponent(key));
+    const d = await res.json();
+    if(!d.ok) return msg(d.fehler || "Fehler beim Laden.", true);
+    const seen = new Set();
+    ROWS = d.rows.map(normalize).filter(r=>{ if(!r._id) return true; if(seen.has(r._id)) return false; seen.add(r._id); return true; });
+    msg(ROWS.length + " Antworten geladen.");
+    start(false);
+  }catch(e){ msg("Verbindung fehlgeschlagen. Stimmt die URL? Ist die Web-App mit „Zugriff: Jeder“ bereitgestellt?", true); }
+};
+
+$("demo").onclick = ()=>{ ROWS = demoData(); msg("Beispieldaten (zufällig erzeugt, keine echten Antworten)."); start(true); };
+
+function msg(t, err){ $("msg").textContent=t; $("msg").className="msg"+(err?" err":""); }
+
+function start(demo){
+  const kl = [...new Set(ROWS.map(r=>r.a_klasse).filter(Boolean))].sort();
+  $("klasse").innerHTML = `<option value="">alle (${ROWS.length})</option>` + kl.map(k=>`<option>${esc(k)}</option>`).join("");
+  $("out").classList.remove("hidden");
+  draw(demo);
+}
+$("klasse").onchange = ()=>draw();
+
+let isDemo=false;
+function draw(demo){
+  if(demo!==undefined) isDemo=demo;
+  const k=$("klasse").value;
+  const R = k ? ROWS.filter(r=>r.a_klasse===k) : ROWS;
+  const n = R.length;
+  if(!n){ $("report").innerHTML = `<div class="card">Noch keine Antworten${k?" für diese Klasse":""}.</div>`; return; }
+  const teil = id => TEILE.find(t=>t.id===id);
+  const mean = (qid) => { const v=R.map(r=>r[qid]).filter(x=>typeof x==="number"); return v.length? v.reduce((a,b)=>a+b,0)/v.length : NaN; };
+
+  // Kennzahlen
+  const cQ = teil("C").fragen.filter(q=>q.typ==="vergleich");
+  const cAll = R.flatMap(r=>cQ.map(q=>r[q.id]).filter(x=>typeof x==="number"));
+  const cMean = cAll.reduce((a,b)=>a+b,0)/cAll.length;
+  const zuk = R.map(r=>r.c_zukunft).filter(Boolean);
+  const proModul = zuk.filter(z=>z.startsWith("nur mit Lernmodul")||z.startsWith("überwiegend Lernmodul")).length;
+  const proBuch = zuk.filter(z=>z.startsWith("nur mit Lehrbuch")||z.startsWith("überwiegend Lehrbuch")).length;
+  const bQ = teil("B").fragen.filter(q=>q.typ==="likert");
+  const bMean = bQ.map(q=>mean(q.id)).reduce((a,b)=>a+b,0)/bQ.length;
+
+  let h = "";
+  if(isDemo) h += `<div class="card" style="background:#fff4d6">Das sind <b>Beispieldaten</b>, damit du siehst, wie die Auswertung aussieht. Keine echten Antworten.</div>`;
+  h += `<div class="card"><h2>Überblick</h2><p class="sub">${k?"Klasse "+esc(k):"Alle Klassen"} · ${n} Antworten</p>
+    <div class="kpis">
+      <div class="kpi"><b>${n}</b><span>Antworten</span></div>
+      <div class="kpi"><b>${fmt(bMean)}</b><span>Ø Zustimmung zum Lernmodul (1–5)</span></div>
+      <div class="kpi"><b>${cMean>0?"+":""}${fmt(cMean)}</b><span>Ø Vergleich (−2 = Lehrbuch besser, +2 = Modul besser)</span></div>
+      <div class="kpi"><b>${Math.round(proModul/zuk.length*100)} % : ${Math.round(proBuch/zuk.length*100)} %</b><span>wollen künftig überwiegend Modul : überwiegend Lehrbuch (Rest: halb und halb)</span></div>
+    </div></div>`;
+
+  // Teil B
+  h += `<div class="card"><h2>B · Das Lernmodul</h2><p class="sub">Verteilung der Antworten und Mittelwert (1 = trifft gar nicht zu, 5 = trifft voll zu), sortiert nach Mittelwert</p>
+    ${legend(SKALA_ZUSTIMMUNG, C5)}${stackTable(R, [...bQ].sort((a,b)=>mean(b.id)-mean(a.id)), [1,2,3,4,5], C5, q=>"Ø "+fmt(mean(q.id)))}</div>`;
+
+  // Module
+  h += `<div class="card"><h2>B · Welche Module?</h2><div class="grid2">
+    <div><p class="sub">am hilfreichsten (Anteil der Antworten)</p>${countBars(R,"b_hilfreich",MODULE,false)}</div>
+    <div><p class="sub">am schwierigsten (Anteil der Antworten)</p>${countBars(R,"b_schwer",MODULE,true)}</div></div></div>`;
+
+  // Teil C
+  const cSorted=[...cQ].sort((a,b)=>mean(b.id)-mean(a.id));
+  h += `<div class="card"><h2>C · Lernmodul oder Lehrbuch + Anwendungsaufgaben?</h2>
+    <p class="sub">Womit gelingt das besser? Links: Lehrbuch + Aufgaben, rechts: Lernmodul. Sortiert von „Modul klar vorn“ bis „Lehrbuch klar vorn“.</p>
+    ${legend(SKALA_VERGLEICH, CV)}${stackTable(R, cSorted, [-2,-1,0,1,2], CV, q=>{const m=mean(q.id);return (m>0?"+":"")+fmt(m);})}
+    <p class="sub" style="margin-top:16px">Mittelwerte auf einer Achse</p>
+    <table class="st">${cSorted.map(q=>{const m=mean(q.id);const pos=50+m*25;const col=m>=0?"#2f6b4f":"#1f5f8b";
+      return `<tr><td class="l">${esc(q.kurz)}</td><td><div class="div"><span class="dot" style="left:${pos}%;background:${col}"></span></div></td><td class="m">${m>0?"+":""}${fmt(m)}</td></tr>`;}).join("")}
+      <tr><td></td><td><div class="axis"><span>−2 Lehrbuch</span><span>0</span><span>Modul +2</span></div></td><td></td></tr></table>
+    <p class="sub" style="margin-top:16px">${esc(teil("C").fragen.find(q=>q.id==="c_zukunft").text)}</p>
+    ${countBars(R,"c_zukunft",teil("C").fragen.find(q=>q.id==="c_zukunft").optionen,false,true)}</div>`;
+
+  // Teil D
+  const dQ = teil("D").fragen;
+  h += `<div class="card"><h2>D · Selbsteinschätzung nach dem Modul</h2><p class="sub">Mittelwert 1 = kann ich nicht … 4 = kann ich sicher</p>
+    ${legend(SKALA_KOENNEN, C4)}${stackTable(R, dQ, [1,2,3,4], C4, q=>"Ø "+fmt(mean(q.id)))}</div>`;
+
+  // Teil A
+  const aQ = teil("A").fragen;
+  h += `<div class="card"><h2>A · Rahmendaten</h2><div class="grid2">${aQ.map(q=>`<div><p class="sub">${esc(q.text)}</p>${countBars(R,q.id,q.optionen,false,true)}</div>`).join("")}</div></div>`;
+
+  // Teil E
+  h += `<div class="card"><h2>E · Offene Antworten</h2>${teil("E").fragen.map(q=>{
+    const v=R.map(r=>r[q.id]).filter(Boolean);
+    return `<p><b>${esc(q.text)}</b> <span class="sub">(${v.length})</span></p>${v.length?`<ul class="txt">${v.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:`<p class="sub">keine Antworten</p>`}`;
+  }).join("")}</div>`;
+
+  $("report").innerHTML = h;
+}
+
+function legend(labels, cols){ return `<div class="legend">${labels.map((l,i)=>`<span style="--c:${cols[i]}">${esc(l)}</span>`).join("")}</div>`; }
+
+function stackTable(R, qs, values, cols, right){
+  return `<table class="st">${qs.map(q=>{
+    const v=R.map(r=>r[q.id]).filter(x=>typeof x==="number"); const n=v.length||1;
+    const segs=values.map((val,i)=>{const c=v.filter(x=>x===val).length; const p=c/n*100;
+      return p?`<i class="${i===Math.floor(values.length/2)&&values.length%2?"light":""}" style="width:${p}%;background:${cols[i]}" title="${c} (${Math.round(p)} %)">${p>=9?Math.round(p)+" %":""}</i>`:"";}).join("");
+    return `<tr><td class="l">${esc(q.kurz||q.text)}</td><td><div class="stack">${segs}</div></td><td class="m">${right(q)}</td><td class="n">n=${v.length}</td></tr>`;
+  }).join("")}</table>`;
+}
+
+function countBars(R, qid, options, alt, single){
+  const base = single ? R.filter(r=>r[qid]!==undefined).length : R.length;
+  const counts = options.map(o=>({o, c:R.filter(r=>{const v=r[qid]; return Array.isArray(v)?v.includes(o):v===o;}).length}));
+  const list = single ? counts : counts.sort((a,b)=>b.c-a.c);
+  return list.map(({o,c})=>{const p=base?c/base*100:0;
+    return `<div class="hbar"><span class="lab">${esc(o)}</span><span class="track"><span class="fill ${alt?"alt":""}" style="display:block;width:${p}%"></span></span><span class="v">${Math.round(p)} %</span></div>`;}).join("") + `<p class="sub" style="font-size:12px">Basis: ${base} Antworten</p>`;
+}
+
+// CSV
+$("csv").onclick = ()=>{
+  const k=$("klasse").value; const R = k?ROWS.filter(r=>r.a_klasse===k):ROWS;
+  const cols = ALLQ.map(q=>q.id);
+  const q = s => `"${String(s??"").replace(/"/g,'""')}"`;
+  const lines = [["eingang",...cols].map(q).join(";"), ...R.map(r=>[r._zeit,...cols.map(c=>Array.isArray(r[c])?r[c].join(" | "):(typeof r[c]==="number"?String(r[c]).replace(".",","):r[c]))].map(q).join(";"))];
+  const blob = new Blob(["\ufeff"+lines.join("\r\n")],{type:"text/csv;charset=utf-8"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="umfrage-stammbaumanalyse"+(k?"-"+k:"")+".csv"; a.click();
+};
+$("print").onclick = ()=>window.print();
+
+// Beispieldaten
+function demoData(){
+  let s=7; const rnd=()=>{s=(s*16807)%2147483647;return s/2147483647;};
+  const pick=(arr,w)=>{const t=w.reduce((a,b)=>a+b,0);let x=rnd()*t;for(let i=0;i<arr.length;i++){x-=w[i];if(x<=0)return arr[i];}return arr[arr.length-1];};
+  const tips={b_verstaendlich:4,b_niveau:3.6,b_feedback:4.4,b_punkte:3.8,b_tempo:4.5,b_quiz:4,b_bedienung:4.3,b_konzentration:3.4,b_gelernt:3.9,b_oefter:4.1,
+    c_verstehen:.6,c_motivation:1.1,c_konzentration:-.2,c_kontrolle:1.2,c_tempo:1.3,c_begriffe:-.3,c_merken:.1,c_lk:-.6,c_hilfe:-.9,c_spass:1.3,
+    d_symbole:3.7,d_erbgang:3.1,d_ausschluss:2.9,d_xauto:3,d_genotyp:3,d_wkeit:2.5};
+  const gut=["Das direkte Feedback, man weiß sofort ob es stimmt.","Dass ich mein eigenes Tempo hatte.","Die Punkte und das Quiz am Ende.","Die Stammbäume zum Anklicken.","Es war abwechslungsreicher als das Buch."];
+  const bess=["Bei den Wahrscheinlichkeiten mehr Erklärung.","Manche Texte waren zu lang.","Auf dem Handy war es klein.","Mehr Tipps, wenn man nicht weiterkommt."];
+  const buch=["Man kann besser nachfragen.","Im Heft merke ich es mir besser.","Für die LK übt man mit Aufgaben besser."];
+  return Array.from({length:52},(_,i)=>{
+    const r={_id:"demo"+i,_zeit:new Date().toISOString(),a_klasse:pick(["10a","10b"],[1,1]),a_geraet:pick(["Tablet","Laptop/PC","Handy"],[5,3,1]),
+      a_fertig:pick(TEILE[0].fragen[2].optionen,[6,2,1,.5]),a_note:pick(["1","2","3","4","5","weiß nicht / kein Quiz"],[2,4,3,1.5,.5,1])};
+    for(const [k,m] of Object.entries(tips)){
+      const q=ALLQ.find(x=>x.id===k); const [lo,hi]=q.typ==="vergleich"?[-2,2]:q.typ==="koennen"?[1,4]:[1,5];
+      r[k]=Math.max(lo,Math.min(hi,Math.round(m+(rnd()+rnd()+rnd()-1.5)*1.6)));
+    }
+    const sh=a=>[...a].sort(()=>rnd()-.5);
+    r.b_hilfreich=sh([MODULE[0],MODULE[2],MODULE[4],MODULE[7],MODULE[3]]).slice(0,1+Math.floor(rnd()*3));
+    r.b_schwer=sh([MODULE[8],MODULE[8],MODULE[6],MODULE[5],MODULE[9]]).slice(0,1+Math.floor(rnd()*2)).filter((v,j,a)=>a.indexOf(v)===j);
+    r.c_zukunft=pick(TEILE[2].fragen.at(-1).optionen,[1,4,4,1.5,.5]);
+    if(rnd()<.5) r.e_gut=pick(gut,[1,1,1,1,1]);
+    if(rnd()<.4) r.e_besser=pick(bess,[2,1,1,1]);
+    if(rnd()<.3) r.e_lehrbuch=pick(buch,[1,1,1]);
+    return r;
+  });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Umfrage: Lernmodul Stammbaumanalyse</title>
+<style>
+  :root{--pri:#2f6b4f;--pri-d:#1f4b37;--sec:#1f5f8b;--acc:#e07a5f;--bg:#eef0e6;--surf:#fff;--surf2:#f7f8f2;--text:#1c2a23;--muted:#52615a;--line:#d6dccf;--ok:#1c7a48;--ok-bg:#e3f4ea;--bad:#b3362b;--bad-bg:#fbe6e3;--r:18px;--sh:0 6px 24px rgba(30,60,45,.10),0 1px 3px rgba(30,60,45,.08)}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:"Atkinson Hyperlegible",Arial,sans-serif;font-size:17px;line-height:1.45}
+  .wrap{max-width:780px;margin:0 auto;padding:22px 16px 60px}
+  header h1{font-family:Fraunces,Georgia,serif;font-size:30px;margin:6px 0 4px;color:var(--pri-d)}
+  header p{margin:0;color:var(--muted)}
+  .bar{height:10px;background:var(--line);border-radius:6px;margin:18px 0 6px;overflow:hidden}
+  .bar i{display:block;height:100%;background:var(--pri);width:0;transition:width .3s}
+  .steps{display:flex;gap:6px;font-size:13px;color:var(--muted);flex-wrap:wrap}
+  .steps span.on{color:var(--pri-d);font-weight:700}
+  .card{background:var(--surf);border-radius:var(--r);box-shadow:var(--sh);padding:22px 20px;margin:16px 0}
+  .card h2{font-family:Fraunces,Georgia,serif;margin:0 0 6px;font-size:24px}
+  .intro{color:var(--muted);margin:0 0 10px}
+  .q{padding:16px 0;border-top:1px solid var(--line)}
+  .q:first-of-type{border-top:0}
+  .q .t{font-weight:700;margin-bottom:10px}
+  .q.miss .t{color:var(--bad)}
+  .q.miss .t::after{content:"  ← bitte beantworten";font-weight:400;font-size:14px}
+  .opts{display:flex;flex-wrap:wrap;gap:8px}
+  .opts label{display:flex;align-items:center;gap:6px;background:var(--surf2);border:2px solid var(--line);border-radius:12px;padding:8px 12px;cursor:pointer;user-select:none}
+  .opts input{accent-color:var(--pri);width:18px;height:18px;margin:0}
+  .opts label:has(input:checked){border-color:var(--pri);background:var(--ok-bg)}
+  .scale{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:6px}
+  .scale label{flex-direction:column;justify-content:flex-start;text-align:center;font-size:13px;padding:8px 4px;gap:6px}
+  .scale-ends{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-top:4px}
+  .vgl .scale label:nth-child(1),.vgl .scale label:nth-child(2){background:#eaf1f7}
+  .vgl .scale label:nth-child(4),.vgl .scale label:nth-child(5){background:#eef5e6}
+  .vgl .scale label:has(input:checked){background:var(--ok-bg)}
+  textarea{width:100%;min-height:90px;border:2px solid var(--line);border-radius:12px;padding:10px;font:inherit;resize:vertical}
+  textarea:focus{outline:none;border-color:var(--pri)}
+  .nav{display:flex;justify-content:space-between;gap:10px;margin-top:8px}
+  button{font:inherit;font-weight:700;border:0;border-radius:12px;padding:12px 22px;cursor:pointer;background:var(--pri);color:#fff}
+  button.sec{background:var(--surf);color:var(--pri-d);border:2px solid var(--pri)}
+  button:disabled{opacity:.5;cursor:default}
+  .note{padding:12px 14px;border-radius:12px;margin:12px 0;font-size:15px}
+  .note.warn{background:#fff4d6;border:1px solid #e8c55a}
+  .note.err{background:var(--bad-bg);color:var(--bad)}
+  .done{text-align:center;padding:40px 20px}
+  .done .big{font-size:60px}
+  .hidden{display:none}
+  @media (max-width:560px){.scale{grid-template-columns:1fr}.scale label{flex-direction:row;text-align:left;font-size:15px}.scale-ends{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <p>Biologie Klasse 10 · Humangenetik</p>
+    <h1>Wie war das Lernmodul Stammbaumanalyse?</h1>
+    <p>Deine Meinung hilft, den Unterricht besser zu machen. Dauer: etwa 8 Minuten. Die Umfrage ist anonym.</p>
+  </header>
+  <div id="cfgWarn" class="note warn hidden">Hinweis für die Lehrkraft: Die Umfrage ist noch nicht mit der Auswertung verbunden (ENDPOINT in fragen.js fehlt). Ausfüllen geht, Absenden noch nicht.</div>
+  <div class="bar"><i id="prog"></i></div>
+  <div class="steps" id="steps"></div>
+  <form id="f" novalidate></form>
+  <div id="done" class="card done hidden">
+    <div class="big">🧬</div>
+    <h2>Danke für deine Antworten!</h2>
+    <p>Sie wurden gespeichert. Du kannst das Fenster jetzt schließen.</p>
+    <p style="margin-top:28px"><button type="button" class="sec" id="neu">Gerät wird weitergegeben: neue Umfrage starten</button></p>
+  </div>
+</div>
+<script src="fragen.js"></script>
+<script>
+const SKEY = "umfrage-stammbaum-v1";
+const f = document.getElementById("f");
+let step = 0;
+const saved = JSON.parse(localStorage.getItem(SKEY + "-entwurf") || "{}");
+
+if (!ENDPOINT) document.getElementById("cfgWarn").classList.remove("hidden");
+if (localStorage.getItem(SKEY + "-gesendet")) { showDone(); }
+
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+
+function scaleHtml(q, labels, values, cls){
+  const opts = labels.map((l,i)=>`<label><input type="radio" name="${q.id}" value="${values[i]}"><span>${esc(l)}</span></label>`).join("");
+  return `<div class="${cls||""}"><div class="opts scale" style="--n:${labels.length}">${opts}</div></div>`;
+}
+
+function render(){
+  f.innerHTML = TEILE.map((teil,ti)=>`
+    <section class="card part" data-i="${ti}">
+      <h2>${teil.id}. ${esc(teil.titel)}</h2>
+      <p class="intro">${esc(teil.intro||"")}</p>
+      ${teil.fragen.map(q=>{
+        let body="";
+        if(q.typ==="likert") body = scaleHtml(q, SKALA_ZUSTIMMUNG, [1,2,3,4,5]);
+        else if(q.typ==="koennen") body = scaleHtml(q, SKALA_KOENNEN, [1,2,3,4]);
+        else if(q.typ==="vergleich") body = scaleHtml(q, SKALA_VERGLEICH, [-2,-1,0,1,2], "vgl") + `<div class="scale-ends"><span>◀ Lehrbuch + Aufgaben</span><span>Lernmodul ▶</span></div>`;
+        else if(q.typ==="wahl") body = `<div class="opts">${q.optionen.map(o=>`<label><input type="radio" name="${q.id}" value="${esc(o)}">${esc(o)}</label>`).join("")}</div>`;
+        else if(q.typ==="mehrfach") body = `<div class="opts">${q.optionen.map(o=>`<label><input type="checkbox" name="${q.id}" value="${esc(o)}">${esc(o)}</label>`).join("")}</div>`;
+        else if(q.typ==="text") body = `<textarea name="${q.id}" maxlength="1000"></textarea>`;
+        return `<div class="q" data-q="${q.id}"><div class="t">${esc(q.text)}</div>${body}</div>`;
+      }).join("")}
+      <div class="nav">
+        ${ti>0?`<button type="button" class="sec" data-nav="-1">Zurück</button>`:"<span></span>"}
+        ${ti<TEILE.length-1?`<button type="button" data-nav="1">Weiter</button>`:`<button type="submit" id="send">Absenden</button>`}
+      </div>
+      <div class="note err hidden" data-err></div>
+    </section>`).join("");
+  // Entwurf wiederherstellen
+  for(const [k,v] of Object.entries(saved)){
+    if(Array.isArray(v)) v.forEach(x=>{const el=f.querySelector(`input[name="${k}"][value="${CSS.escape(x)}"]`); if(el) el.checked=true;});
+    else { const el=f.querySelector(`input[name="${k}"][value="${CSS.escape(String(v))}"]`); if(el) el.checked=true; const ta=f.querySelector(`textarea[name="${k}"]`); if(ta) ta.value=v; }
+  }
+  show(0);
+}
+
+function pflicht(q){ return q.pflicht!==undefined ? q.pflicht : ["likert","koennen","vergleich"].includes(q.typ); }
+
+function collect(){
+  const a={};
+  TEILE.forEach(t=>t.fragen.forEach(q=>{
+    if(q.typ==="mehrfach"){ const v=[...f.querySelectorAll(`input[name="${q.id}"]:checked`)].map(e=>e.value); if(v.length) a[q.id]=v; }
+    else if(q.typ==="text"){ const v=f.querySelector(`textarea[name="${q.id}"]`).value.trim(); if(v) a[q.id]=v; }
+    else { const el=f.querySelector(`input[name="${q.id}"]:checked`); if(el) a[q.id]=["wahl"].includes(q.typ)?el.value:Number(el.value); }
+  }));
+  return a;
+}
+
+function check(ti){
+  const a=collect(); let ok=true, first=null;
+  TEILE[ti].fragen.forEach(q=>{
+    const box=f.querySelector(`[data-q="${q.id}"]`);
+    const miss = pflicht(q) && a[q.id]===undefined;
+    box.classList.toggle("miss", miss);
+    if(miss){ ok=false; first=first||box; }
+  });
+  if(first) first.scrollIntoView({behavior:"smooth",block:"center"});
+  return ok;
+}
+
+function show(i){
+  step=i;
+  f.querySelectorAll(".part").forEach((p,k)=>p.classList.toggle("hidden",k!==i));
+  document.getElementById("prog").style.width = ((i)/(TEILE.length))*100+"%";
+  document.getElementById("steps").innerHTML = TEILE.map((t,k)=>`<span class="${k===i?"on":""}">${t.id} ${esc(t.titel)}</span>`).join("<span>·</span>");
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+f.addEventListener("click",e=>{
+  const b=e.target.closest("[data-nav]"); if(!b) return;
+  const d=Number(b.dataset.nav);
+  if(d>0 && !check(step)) return;
+  show(step+d);
+});
+
+f.addEventListener("change",e=>{
+  const t=e.target;
+  if(t.type==="checkbox"){
+    const q=TEILE.flatMap(x=>x.fragen).find(x=>x.id===t.name);
+    const n=f.querySelectorAll(`input[name="${t.name}"]:checked`).length;
+    if(q && q.max && n>q.max){ t.checked=false; }
+  }
+  const qb=t.closest(".q"); if(qb) qb.classList.remove("miss");
+  localStorage.setItem(SKEY+"-entwurf", JSON.stringify(collect()));
+});
+f.addEventListener("input",e=>{ if(e.target.tagName==="TEXTAREA") localStorage.setItem(SKEY+"-entwurf", JSON.stringify(collect())); });
+
+f.addEventListener("submit", async e=>{
+  e.preventDefault();
+  if(!check(step)) return;
+  const errBox=f.querySelector(".part:not(.hidden) [data-err]");
+  for(let i=0;i<TEILE.length;i++){ if(!check(i)){ show(i); check(i); return; } }
+  if(!ENDPOINT){ errBox.textContent="Die Umfrage ist noch nicht freigeschaltet. Sag bitte deiner Lehrkraft Bescheid."; errBox.classList.remove("hidden"); return; }
+  const btn=document.getElementById("send"); btn.disabled=true; btn.textContent="Wird gesendet …";
+  const id = localStorage.getItem(SKEY+"-id") || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())+Math.random().toString(36).slice(2));
+  localStorage.setItem(SKEY+"-id", id);
+  const payload = { id, v:1, zeit:new Date().toISOString(), answers: collect() };
+  try{
+    await fetch(ENDPOINT, { method:"POST", mode:"no-cors", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify(payload) });
+    localStorage.setItem(SKEY+"-gesendet","1");
+    localStorage.removeItem(SKEY+"-entwurf");
+    showDone();
+  }catch(err){
+    btn.disabled=false; btn.textContent="Nochmal versuchen";
+    errBox.textContent="Senden hat nicht geklappt. Prüfe die Internetverbindung und versuche es erneut. Deine Antworten bleiben erhalten.";
+    errBox.classList.remove("hidden");
+  }
+});
+
+function showDone(){
+  f.classList.add("hidden");
+  document.getElementById("done").classList.remove("hidden");
+  document.getElementById("prog").style.width="100%";
+  document.getElementById("steps").innerHTML="";
+}
+
+document.getElementById("neu").onclick=()=>{
+  [SKEY+"-gesendet",SKEY+"-id",SKEY+"-entwurf"].forEach(k=>localStorage.removeItem(k));
+  location.reload();
+};
+if(!localStorage.getItem(SKEY+"-gesendet")) render();
+</script>
+</body>
+</html>
